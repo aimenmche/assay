@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>assay — demo reports</title>
+<style>
+  :root { --bg:#f1f5f9; --panel:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.55; }
+  main { max-width: 900px; margin: 0 auto; padding: 64px 24px 80px; }
+  .eyebrow { margin:0 0 6px; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  h1 { margin:0; font-size:38px; letter-spacing:-.03em; }
+  .subtitle { color:var(--muted); margin:10px 0 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; margin-top:34px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card h2 { margin:0 0 4px; font-size:19px; }
+  .card p { margin:0 0 16px; color:var(--muted); font-size:13.5px; }
+  .metrics { display:flex; gap:22px; margin:16px 0 20px; }
+  .metric .value { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .metric .label { font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
+  a.button { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:600; }
+  a.button.secondary { background:#eef2ff; color:#3730a3; }
+  footer { margin-top:42px; color:var(--muted); font-size:12.5px; }
+  footer a { color:var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">assay v1.0.0</p>
+  <h1>Demo reports</h1>
+  <p class="subtitle">Both reports below were generated from the real Palmer Penguins data with
+    <code>python examples/penguins_demo.py</code>. No numbers are illustrative.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Profile</h2>
+      <p>344 penguins, 8 columns, five of them numeric.</p>
+      <div class="metrics">
+        <div class="metric"><div class="value">99</div><div class="label">Quality</div></div>
+        <div class="metric"><div class="value">0.7%</div><div class="label">Missing</div></div>
+        <div class="metric"><div class="value">0.871</div><div class="label">Strongest r</div></div>
+      </div>
+      <a class="button" href="penguins-profile.html">Open the profile</a>
+    </section>
+
+    <section class="card">
+      <h2>Drift: 2007 → 2009</h2>
+      <p>110 penguins from 2007 compared with 120 from 2009.</p>
+      <div class="metrics">
+        <div class="metric"><div class="value">MAJOR</div><div class="label">Verdict</div></div>
+        <div class="metric"><div class="value">2</div><div class="label">Drifted</div></div>
+        <div class="metric"><div class="value">1</div><div class="label">To watch</div></div>
+      </div>
+      <a class="button" href="penguins-drift.html">Open the drift report</a>
+    </section>
+  </div>
+
+  <footer>
+    Built by <a href="https://github.com/aimenmche/assay">assay</a> — data profiling and
+    drift detection. Source data: Palmer Penguins (Gorman et al., 2014), CC0.
+  </footer>
+</main>
+</body>
+</html>

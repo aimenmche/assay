@@ -1,0 +1,367 @@
+{
+  "name": "penguins-2007-vs-2009",
+  "reference_name": "2007",
+  "current_name": "2009",
+  "reference_rows": 110,
+  "current_rows": 120,
+  "generated_at": "2026-11-09T15:37:39+00:00",
+  "version": "1.0.0",
+  "options": {
+    "seed": 0,
+    "psi_watch": 0.1,
+    "psi_drift": 0.25
+  },
+  "overall": "major",
+  "drifted_columns": 2,
+  "watched_columns": 1,
+  "schema": {
+    "added": [],
+    "removed": [],
+    "type_changed": []
+  },
+  "columns": [
+    {
+      "name": "species",
+      "kind": "categorical",
+      "status": "stable",
+      "detail": "PSI 0.0169; total variation 0.0576; Cramér's V 0 (p=0.6162).",
+      "metrics": {
+        "psi": 0.016923395687119272,
+        "total_variation": 0.057575757575757544,
+        "cramers_v": 0.0,
+        "chi2_p_value": 0.6162161949367887,
+        "dof": 2,
+        "categories": 3,
+        "missing_delta": 0.0
+      },
+      "reference_missing_ratio": 0.0,
+      "current_missing_ratio": 0.0,
+      "distribution": {
+        "kind": "categorical",
+        "labels": [
+          "Adelie",
+          "Gentoo",
+          "Chinstrap"
+        ],
+        "reference": [
+          0.45454545454545453,
+          0.3090909090909091,
+          0.23636363636363636
+        ],
+        "current": [
+          0.43333333333333335,
+          0.36666666666666664,
+          0.2
+        ]
+      }
+    },
+    {
+      "name": "island",
+      "kind": "categorical",
+      "status": "stable",
+      "detail": "PSI 0.0441; total variation 0.1000; Cramér's V 0.0473 (p=0.2836).",
+      "metrics": {
+        "psi": 0.04412451339017647,
+        "total_variation": 0.09999999999999999,
+        "cramers_v": 0.047269798574151804,
+        "chi2_p_value": 0.28359599392860024,
+        "dof": 2,
+        "categories": 3,
+        "missing_delta": 0.0
+      },
+      "reference_missing_ratio": 0.0,
+      "current_missing_ratio": 0.0,
+      "distribution": {
+        "kind": "categorical",
+        "labels": [
+          "Biscoe",
+          "Dream",
+          "Torgersen"
+        ],
+        "reference": [
+          0.4,
+          0.41818181818181815,
+          0.18181818181818182
+        ],
+        "current": [
+          0.5,
+          0.36666666666666664,
+          0.13333333333333333
+        ]
+      }
+    },
+    {
+      "name": "bill_length_mm",
+      "kind": "numeric",
+      "status": "drifted",
+      "detail": "PSI 0.4916; KS 0.1442 (p=0.1725); mean 43.740 -> 44.453 (+1.6%).",
+      "metrics": {
+        "psi": 0.4915953358067301,
+        "ks_statistic": 0.144167758846658,
+        "ks_p_value": 0.17247567487771173,
+        "mean_reference": 43.74036697247707,
+        "mean_current": 44.452941176470596,
+        "mean_shift_ratio": 0.016290997385593545,
+        "std_ratio": 1.0451626184688003,
+        "missing_delta": -0.0007575757575757572
+      },
+      "reference_missing_ratio": 0.00909090909090909,
+      "current_missing_ratio": 0.008333333333333333,
+      "distribution": {
+        "kind": "numeric",
+        "labels": [
+          "32.100",
+          "34.100",
+          "36.940",
+          "38.660",
+          "39.540",
+          "41.280",
+          "44.100",
+          "46.000",
+          "46.660",
+          "48.700",
+          "50.340",
+          "59.600"
+        ],
+        "reference": [
+          0.0,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.09174311926605505,
+          0.09174311926605505,
+          0.11009174311926606,
+          0.09174311926605505,
+          0.11009174311926606,
+          0.10091743119266056
+        ],
+        "current": [
+          0.008403361344537815,
+          0.07563025210084033,
+          0.13445378151260504,
+          0.03361344537815126,
+          0.1092436974789916,
+          0.1092436974789916,
+          0.09243697478991597,
+          0.008403361344537815,
+          0.11764705882352941,
+          0.12605042016806722,
+          0.18487394957983194
+        ]
+      }
+    },
+    {
+      "name": "bill_depth_mm",
+      "kind": "numeric",
+      "status": "watch",
+      "detail": "PSI 0.1927; KS 0.1738 (p=0.0567); mean 17.428 -> 17.125 (-1.7%).",
+      "metrics": {
+        "psi": 0.19269450989739942,
+        "ks_statistic": 0.1738493562562639,
+        "ks_p_value": 0.05672423829706478,
+        "mean_reference": 17.427522935779816,
+        "mean_current": 17.12521008403361,
+        "mean_shift_ratio": -0.017346862939743274,
+        "std_ratio": 0.8329466530402815,
+        "missing_delta": -0.0007575757575757572
+      },
+      "reference_missing_ratio": 0.00909090909090909,
+      "current_missing_ratio": 0.008333333333333333,
+      "distribution": {
+        "kind": "numeric",
+        "labels": [
+          "13.100",
+          "14.300",
+          "15.100",
+          "16.420",
+          "17.320",
+          "17.900",
+          "18.200",
+          "18.700",
+          "19.140",
+          "19.920",
+          "21.500"
+        ],
+        "reference": [
+          0.08256880733944955,
+          0.11009174311926606,
+          0.11009174311926606,
+          0.10091743119266056,
+          0.08256880733944955,
+          0.09174311926605505,
+          0.10091743119266056,
+          0.11926605504587157,
+          0.10091743119266056,
+          0.10091743119266056
+        ],
+        "current": [
+          0.058823529411764705,
+          0.1092436974789916,
+          0.18487394957983194,
+          0.21008403361344538,
+          0.05042016806722689,
+          0.06722689075630252,
+          0.10084033613445378,
+          0.08403361344537816,
+          0.07563025210084033,
+          0.058823529411764705
+        ]
+      }
+    },
+    {
+      "name": "flipper_length_mm",
+      "kind": "numeric",
+      "status": "drifted",
+      "detail": "PSI 0.6076; KS 0.2080 (p=0.0122); mean 196.9 -> 202.8 (+3.0%).",
+      "metrics": {
+        "psi": 0.6076076463951896,
+        "ks_statistic": 0.20800246704186265,
+        "ks_p_value": 0.012193891445185727,
+        "mean_reference": 196.88073394495413,
+        "mean_current": 202.80672268907563,
+        "mean_shift_ratio": 0.030099383649079367,
+        "std_ratio": 0.982746990987369,
+        "missing_delta": -0.0007575757575757572
+      },
+      "reference_missing_ratio": 0.00909090909090909,
+      "current_missing_ratio": 0.008333333333333333,
+      "distribution": {
+        "kind": "numeric",
+        "labels": [
+          "172.0",
+          "180.8",
+          "184.0",
+          "187.4",
+          "191.0",
+          "195.0",
+          "196.8",
+          "208.2",
+          "213.0",
+          "216.0",
+          "230.0"
+        ],
+        "reference": [
+          0.10091743119266056,
+          0.08256880733944955,
+          0.11926605504587157,
+          0.09174311926605505,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.09174311926605505,
+          0.10091743119266056,
+          0.11009174311926606
+        ],
+        "current": [
+          0.008403361344537815,
+          0.01680672268907563,
+          0.09243697478991597,
+          0.10084033613445378,
+          0.14285714285714285,
+          0.04201680672268908,
+          0.226890756302521,
+          0.09243697478991597,
+          0.058823529411764705,
+          0.2184873949579832
+        ]
+      }
+    },
+    {
+      "name": "body_mass_g",
+      "kind": "numeric",
+      "status": "stable",
+      "detail": "PSI 0.0999; KS 0.1175 (p=0.3900); mean 4,124.5 -> 4,210.3 (+2.1%).",
+      "metrics": {
+        "psi": 0.09990670015649564,
+        "ks_statistic": 0.11749286870711584,
+        "ks_p_value": 0.3899604087011913,
+        "mean_reference": 4124.54128440367,
+        "mean_current": 4210.294117647059,
+        "mean_shift_ratio": 0.020790877658965354,
+        "std_ratio": 1.0383405335636924,
+        "missing_delta": -0.0007575757575757572
+      },
+      "reference_missing_ratio": 0.00909090909090909,
+      "current_missing_ratio": 0.008333333333333333,
+      "distribution": {
+        "kind": "numeric",
+        "labels": [
+          "2,900.0",
+          "3,290.0",
+          "3,450.0",
+          "3,610.0",
+          "3,755.0",
+          "3,900.0",
+          "4,150.0",
+          "4,430.0",
+          "4,740.0",
+          "5,360.0",
+          "6,300.0"
+        ],
+        "reference": [
+          0.10091743119266056,
+          0.09174311926605505,
+          0.11009174311926606,
+          0.10091743119266056,
+          0.07339449541284404,
+          0.10091743119266056,
+          0.11926605504587157,
+          0.10091743119266056,
+          0.10091743119266056,
+          0.10091743119266056
+        ],
+        "current": [
+          0.11764705882352941,
+          0.08403361344537816,
+          0.09243697478991597,
+          0.08403361344537816,
+          0.05042016806722689,
+          0.11764705882352941,
+          0.058823529411764705,
+          0.10084033613445378,
+          0.15966386554621848,
+          0.13445378151260504
+        ]
+      }
+    },
+    {
+      "name": "sex",
+      "kind": "categorical",
+      "status": "stable",
+      "detail": "PSI 1.35e-06; total variation 5.81e-04; Cramér's V 0 (p=0.9931). Missing rate fell from 6.4% to 2.5%.",
+      "metrics": {
+        "psi": 1.3497276146884089e-06,
+        "total_variation": 0.0005808646585345745,
+        "cramers_v": 0.0,
+        "chi2_p_value": 0.993139467772203,
+        "dof": 1,
+        "categories": 2,
+        "missing_delta": -0.03863636363636363
+      },
+      "reference_missing_ratio": 0.06363636363636363,
+      "current_missing_ratio": 0.025,
+      "distribution": {
+        "kind": "categorical",
+        "labels": [
+          "male",
+          "female"
+        ],
+        "reference": [
+          0.5048543689320388,
+          0.49514563106796117
+        ],
+        "current": [
+          0.5042735042735043,
+          0.49572649572649574
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Numeric bins are quantiles of the reference data, extended to cover the current range; a constant reference column falls back to equal-width bins.",
+    "Two-sample Kolmogorov-Smirnov p-values use the asymptotic Kolmogorov distribution; small samples are approximate.",
+    "Categorical comparisons keep the 30 most frequent categories across both datasets and bucket the rest as 'other'.",
+    "PSI thresholds: < 0.10 stable, 0.10-0.25 watch, > 0.25 drift. These are policy conventions, not statistical laws."
+  ]
+}
