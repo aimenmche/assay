@@ -26,8 +26,19 @@ import numpy as np
 import pandas as pd
 
 from . import stats
-from .types import ColumnKind, infer_kind
-from .utils import epoch_seconds, format_number, safe_float, to_builtin, truncate
+from .types import BOOLEAN_TRUE_VALUES, ColumnKind, infer_kind
+from .utils import (
+    epoch_seconds,
+    format_number,
+    is_missing,
+    parse_datetimes,
+    safe_duplicated_rows,
+    safe_float,
+    safe_nunique,
+    to_builtin,
+    truncate,
+    unique_string_names,
+)
 from .version import __version__
 
 MAX_ASSOCIATION_ROWS = 20_000
@@ -245,7 +256,7 @@ def profile_frame(
     name: str | None = None,
     source: str | None = None,
     seed: int = 0,
-    top_k: int = 10,
+    top_k: int = 8,
     max_association_rows: int = MAX_ASSOCIATION_ROWS,
     max_pairs: int = MAX_PAIRS,
 ) -> Profile:
@@ -256,12 +267,18 @@ def profile_frame(
         raise ValueError("dataset has no columns")
     if len(frame) == 0:
         raise ValueError("dataset has no rows")
+    if top_k < 0:
+        raise ValueError("top_k must be non-negative")
+
+    # Work on unique string labels so non-string or duplicate labels never make
+    # ``frame[name]`` return a DataFrame or miss association lookups.
+    frame = frame.set_axis(unique_string_names(frame.columns), axis=1)
 
     notes: list[str] = []
     dataset_name = name or (Path(source).stem if source else "dataset")
 
     missing_cells = int(frame.isna().sum().sum())
-    duplicate_rows = int(frame.duplicated().sum())
+    duplicate_rows = safe_duplicated_rows(frame)
     dataset = DatasetInfo(
         rows=len(frame),
         columns=int(frame.shape[1]),
@@ -275,7 +292,7 @@ def profile_frame(
 
     columns: list[ColumnProfile] = []
     for column_name in frame.columns:
-        columns.append(_profile_column(frame[column_name], str(column_name)))
+        columns.append(_profile_column(frame[column_name], column_name))
 
     kind_counts: dict[str, int] = {}
     for column in columns:
@@ -336,7 +353,7 @@ def profile_frame(
     heatmap_columns = _highest_variance(association_frame, numeric_columns)[:10]
     correlation_names, correlation_matrix = _correlation_matrix(association_frame, heatmap_columns)
 
-    preview = _preview(frame)
+    preview = _preview(frame, rows=top_k)
 
     return Profile(
         name=dataset_name,
@@ -369,7 +386,7 @@ def _profile_column(series: pd.Series, name: str) -> ColumnProfile:
     kind = infer_kind(series)
     non_null = int(series.notna().sum())
     missing = int(series.isna().sum())
-    unique = int(series.nunique(dropna=True)) if non_null else 0
+    unique = safe_nunique(series) if non_null else 0
     unique_ratio = unique / non_null if non_null else 0.0
 
     flags: list[str] = []
@@ -510,8 +527,7 @@ def _text_stats(series: pd.Series) -> TextStats:
 
 
 def _datetime_stats(series: pd.Series) -> DatetimeStats:
-    values = pd.to_datetime(series.dropna(), errors="coerce")
-    values = values.dropna()
+    values = parse_datetimes(series)
     if len(values) == 0:
         return DatetimeStats(None, None, None, None, "unknown", 0.0, [], [])
     minimum = values.min()
@@ -546,7 +562,7 @@ def _boolean_stats(series: pd.Series) -> BooleanStats:
         as_bool = values.astype(bool)
     else:
         normalised = values.astype(str).str.strip().str.lower()
-        as_bool = normalised.isin({"true", "yes", "y", "t"})
+        as_bool = normalised.isin(BOOLEAN_TRUE_VALUES)
     true_count = int(as_bool.sum())
     total = len(as_bool)
     return BooleanStats(true_count, total - true_count, true_count / total)
@@ -594,9 +610,18 @@ def _highest_variance(frame: pd.DataFrame, columns: list[str]) -> list[str]:
 
 
 def _highest_cardinality(frame: pd.DataFrame, columns: list[str]) -> list[str]:
-    scores = [(int(frame[column].nunique(dropna=True)), column) for column in columns]
+    scores = [(safe_nunique(frame[column]), column) for column in columns]
     scores.sort(reverse=True)
     return [column for _, column in scores]
+
+
+def _finite_pair(frame: pd.DataFrame, left: str, right: str) -> pd.DataFrame:
+    """Rows where both numeric columns are finite (excludes NaN and +/-inf)."""
+    pair = frame[[left, right]]
+    left_values = pd.to_numeric(pair[left], errors="coerce").to_numpy(dtype=float)
+    right_values = pd.to_numeric(pair[right], errors="coerce").to_numpy(dtype=float)
+    mask = np.isfinite(left_values) & np.isfinite(right_values)
+    return pair.loc[mask]
 
 
 def _correlation_matrix(
@@ -611,9 +636,9 @@ def _correlation_matrix(
             if left == right:
                 row.append(1.0)
                 continue
-            pair = frame[[left, right]].dropna()
+            pair = _finite_pair(frame, left, right)
             result = (
-                stats.pearson(pair[left].to_numpy(), pair[right].to_numpy())
+                stats.pearson(pair[left].to_numpy(dtype=float), pair[right].to_numpy(dtype=float))
                 if len(pair) >= 3
                 else None
             )
@@ -628,11 +653,15 @@ def _numeric_associations(
     results: list[NumericAssociation] = []
     for index, left in enumerate(columns):
         for right in columns[index + 1 :]:
-            pair = frame[[left, right]].dropna()
+            pair = _finite_pair(frame, left, right)
             if len(pair) < 3:
                 continue
-            pearson = stats.pearson(pair[left].to_numpy(), pair[right].to_numpy())
-            spearman = stats.spearman(pair[left].to_numpy(), pair[right].to_numpy())
+            pearson = stats.pearson(
+                pair[left].to_numpy(dtype=float), pair[right].to_numpy(dtype=float)
+            )
+            spearman = stats.spearman(
+                pair[left].to_numpy(dtype=float), pair[right].to_numpy(dtype=float)
+            )
             if pearson is None and spearman is None:
                 continue
             results.append(
@@ -683,9 +712,12 @@ def _mixed_associations(
     restricted = {column: _restrict_categories(frame[column]) for column in categorical_columns}
     for numeric in numeric_columns:
         for categorical in categorical_columns:
-            pair = pd.DataFrame(
+            subset = pd.DataFrame(
                 {numeric: frame[numeric], categorical: restricted[categorical]}
-            ).dropna()
+            )
+            values = pd.to_numeric(subset[numeric], errors="coerce").to_numpy(dtype=float)
+            mask = np.isfinite(values) & subset[categorical].notna().to_numpy()
+            pair = subset.loc[mask]
             if len(pair) < 5:
                 continue
             groups = [
@@ -736,7 +768,10 @@ def _preview(frame: pd.DataFrame, rows: int = 8) -> list[dict[str, str]]:
     preview: list[dict[str, str]] = []
     for _, row in head.iterrows():
         preview.append(
-            {str(column): truncate("" if pd.isna(row[column]) else str(row[column]), 48) for column in frame.columns}
+            {
+                column: truncate("" if is_missing(row[column]) else str(row[column]), 48)
+                for column in frame.columns
+            }
         )
     return preview
 

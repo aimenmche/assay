@@ -19,7 +19,10 @@ from enum import Enum
 
 import pandas as pd
 
+from .utils import parse_datetimes, safe_nunique
+
 BOOLEAN_VOCABULARY = {"true", "false", "yes", "no", "y", "n", "t", "f"}
+BOOLEAN_TRUE_VALUES = frozenset({"true", "yes", "y", "t"})
 
 _DATE_HINT = re.compile(
     r"^\s*("
@@ -55,7 +58,7 @@ def infer_kind(series: pd.Series) -> ColumnKind:
     if pd.api.types.is_numeric_dtype(dtype):
         return ColumnKind.NUMERIC
 
-    unique = int(non_null.nunique(dropna=True))
+    unique = safe_nunique(non_null)
     if _looks_boolean(non_null):
         return ColumnKind.BOOLEAN
     if _looks_datetime(non_null):
@@ -76,6 +79,12 @@ def _looks_boolean(values: pd.Series) -> bool:
     return 1 <= len(unique) <= 2 and all(value in BOOLEAN_VOCABULARY for value in unique)
 
 
+def boolean_labels(series: pd.Series) -> pd.Series:
+    """Normalise a boolean column to ``"true"``/``"false"`` strings (non-null)."""
+    normalised = series.dropna().astype(str).str.strip().str.lower()
+    return normalised.map(lambda value: "true" if value in BOOLEAN_TRUE_VALUES else "false")
+
+
 def _looks_datetime(values: pd.Series) -> bool:
     sample = values.astype(str).head(200)
     if len(sample) == 0:
@@ -83,5 +92,5 @@ def _looks_datetime(values: pd.Series) -> bool:
     hint_matches = sample.str.match(_DATE_HINT).mean()
     if hint_matches < 0.9:
         return False
-    parsed = pd.to_datetime(sample, errors="coerce", format="mixed")
-    return float(parsed.notna().mean()) >= 0.95
+    parsed = parse_datetimes(sample)
+    return len(parsed) / len(sample) >= 0.95

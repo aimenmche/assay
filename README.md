@@ -68,6 +68,7 @@ Useful flags:
 | `--html PATH`, `--json PATH` | profile, compare | Explicit output paths |
 | `--no-html`, `--no-json` | profile, compare | Skip one format |
 | `--name NAME` | profile, compare | Report title and file stem |
+| `--top-k N` | profile | Rows in the data preview table (default `8`, `0` disables it) |
 | `--reference-name`, `--current-name` | compare | Labels for the two sides |
 | `--fail-on {never,drift,major}` | compare | Exit code policy (default `major`) |
 | `--seed N` | profile, compare | Seed for association sampling |
