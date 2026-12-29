@@ -26,8 +26,8 @@ import numpy as np
 import pandas as pd
 
 from . import stats
-from .types import ColumnKind, infer_kind
-from .utils import epoch_seconds, format_number, to_builtin
+from .types import ColumnKind, boolean_labels, infer_kind
+from .utils import epoch_seconds, format_number, parse_datetimes, to_builtin, unique_string_names
 from .version import __version__
 
 PSI_WATCH = 0.10
@@ -145,8 +145,8 @@ def compare_frames(
     if reference.shape[1] == 0 or current.shape[1] == 0:
         raise ValueError("both datasets need at least one column")
 
-    reference_columns = [str(column) for column in reference.columns]
-    current_columns = [str(column) for column in current.columns]
+    reference_columns = unique_string_names(reference.columns)
+    current_columns = unique_string_names(current.columns)
     reference = reference.set_axis(reference_columns, axis=1)
     current = current.set_axis(current_columns, axis=1)
 
@@ -154,8 +154,8 @@ def compare_frames(
     removed = [column for column in reference_columns if column not in current_columns]
     common = [column for column in reference_columns if column in current_columns]
 
-    reference_kinds = {str(column): infer_kind(reference[column]) for column in reference_columns}
-    current_kinds = {str(column): infer_kind(current[column]) for column in current_columns}
+    reference_kinds = {column: infer_kind(reference[column]) for column in reference_columns}
+    current_kinds = {column: infer_kind(current[column]) for column in current_columns}
 
     type_changed = [
         {
@@ -238,7 +238,9 @@ def _compare_column(
         result = _compare_numeric(reference, current)
     elif kind == ColumnKind.DATETIME:
         result = _compare_datetime(reference, current)
-    elif kind in (ColumnKind.CATEGORICAL, ColumnKind.BOOLEAN):
+    elif kind == ColumnKind.BOOLEAN:
+        result = _compare_categorical(boolean_labels(reference), boolean_labels(current))
+    elif kind == ColumnKind.CATEGORICAL:
         result = _compare_categorical(reference, current)
     elif kind == ColumnKind.TEXT:
         result = _compare_text(reference, current)
@@ -332,8 +334,8 @@ def _compare_numeric(reference: pd.Series, current: pd.Series) -> dict[str, Any]
 
 
 def _compare_datetime(reference: pd.Series, current: pd.Series) -> dict[str, Any]:
-    reference_dates = pd.to_datetime(reference.dropna(), errors="coerce").dropna()
-    current_dates = pd.to_datetime(current.dropna(), errors="coerce").dropna()
+    reference_dates = parse_datetimes(reference)
+    current_dates = parse_datetimes(current)
     if len(reference_dates) < 2 or len(current_dates) < 2:
         return {
             "status": "watch",

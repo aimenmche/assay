@@ -28,6 +28,7 @@ from .drift import compare_frames, describe_drift
 from .io import load_frame
 from .profile import describe_profile, profile_frame
 from .types import ColumnKind, infer_kind
+from .utils import safe_nunique, unique_string_names
 from .version import __version__
 
 EXIT_MAJOR_DRIFT = 3
@@ -51,7 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
     profile.add_argument("--json", dest="json_path", help="explicit JSON output path")
     profile.add_argument("--no-html", action="store_true", help="skip the HTML report")
     profile.add_argument("--no-json", action="store_true", help="skip the JSON output")
-    profile.add_argument("--top-k", type=int, default=10, help="preview rows to keep")
+    profile.add_argument(
+        "--top-k", type=int, default=8, help="preview rows to keep (default: 8)"
+    )
     profile.add_argument("--seed", type=int, default=0, help="sampling seed")
     profile.add_argument("--max-association-rows", type=int, default=20_000)
     profile.add_argument("--max-pairs", type=int, default=25)
@@ -171,16 +174,18 @@ def _compare(args: argparse.Namespace) -> int:
 
 def _schema(args: argparse.Namespace) -> int:
     frame = load_frame(args.data)
+    frame = frame.set_axis(unique_string_names(frame.columns), axis=1)
     columns = []
     for name in frame.columns:
-        kind = infer_kind(frame[name])
+        series = frame[name]
+        kind = infer_kind(series)
         columns.append(
             {
-                "name": str(name),
-                "dtype": str(frame[name].dtype),
+                "name": name,
+                "dtype": str(series.dtype),
                 "kind": kind.value,
-                "non_null": int(frame[name].notna().sum()),
-                "unique": int(frame[name].nunique(dropna=True)),
+                "non_null": int(series.notna().sum()),
+                "unique": safe_nunique(series),
             }
         )
     payload = {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
@@ -11,6 +12,69 @@ import pandas as pd
 
 def format_int(value: int | float) -> str:
     return f"{int(value):,}"
+
+
+def unique_string_names(columns: Iterable[Any]) -> list[str]:
+    """Stringify column labels and make them unique without stealing other names.
+
+    ``[1, "1"]`` becomes ``["1", "1.1"]`` and ``["a", "a"]`` becomes
+    ``["a", "a.1"]``, so DataFrame column lookups never return a DataFrame.
+    """
+    raw = [str(column) for column in columns]
+    reserved = set(raw)
+    assigned: set[str] = set()
+    result: list[str] = []
+    for name in raw:
+        candidate = name
+        suffix = 1
+        while candidate in assigned or (candidate != name and candidate in reserved):
+            candidate = f"{name}.{suffix}"
+            suffix += 1
+        assigned.add(candidate)
+        result.append(candidate)
+    return result
+
+
+def safe_nunique(series: pd.Series) -> int:
+    """Count distinct non-null values, tolerating unhashable cells (lists, dicts)."""
+    try:
+        return int(series.nunique(dropna=True))
+    except TypeError:
+        return int(series.dropna().astype(str).nunique())
+
+
+def safe_duplicated_rows(frame: pd.DataFrame) -> int:
+    """Count exact duplicate rows, tolerating unhashable cells (lists, dicts)."""
+    try:
+        return int(frame.duplicated().sum())
+    except TypeError:
+        return int(frame.astype(str).duplicated().sum())
+
+
+def is_missing(value: Any) -> bool:
+    """Scalar-safe missing check (``pd.isna`` on a list returns an array)."""
+    result = pd.isna(value)
+    if isinstance(result, (bool, np.bool_)):
+        return bool(result)
+    return False
+
+
+def parse_datetimes(series: pd.Series) -> pd.Series:
+    """Parse non-null values into a datetime Series.
+
+    Uses ``format="mixed"`` so ISO dates mixed with timestamps are not coerced to
+    NaT by pandas' single-format inference. Falls back to ``utc=True`` only when
+    values carry mixed timezone offsets that prevent a uniform dtype.
+    """
+    dropped = series.dropna()
+    try:
+        parsed = pd.to_datetime(dropped, errors="coerce", format="mixed")
+        if pd.api.types.is_datetime64_any_dtype(parsed.dtype):
+            return parsed.dropna()
+    except (TypeError, ValueError):
+        pass
+    parsed = pd.to_datetime(dropped, errors="coerce", format="mixed", utc=True)
+    return parsed.dropna()
 
 
 def epoch_seconds(values: pd.Series) -> np.ndarray:

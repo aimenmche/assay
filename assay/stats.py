@@ -256,11 +256,18 @@ def ks_2samp(sample_a: np.ndarray, sample_b: np.ndarray) -> tuple[float, float]:
     return statistic, kolmogorov_q(lam)
 
 
-def chi2_contingency(table: np.ndarray) -> tuple[float, float, int]:
-    """Chi-square statistic, p-value and degrees of freedom for a table."""
+def _nonempty_table(table: np.ndarray) -> np.ndarray:
+    """Drop all-zero rows and columns so degrees of freedom reflect real categories."""
     table = np.asarray(table, dtype=float)
     if table.ndim != 2:
         raise ValueError("table must be two-dimensional")
+    table = table[table.sum(axis=1) > 0]
+    return table[:, table.sum(axis=0) > 0]
+
+
+def chi2_contingency(table: np.ndarray) -> tuple[float, float, int]:
+    """Chi-square statistic, p-value and degrees of freedom for a table."""
+    table = _nonempty_table(np.asarray(table, dtype=float))
     total = float(table.sum())
     if total <= 0:
         return 0.0, 1.0, 0
@@ -269,13 +276,13 @@ def chi2_contingency(table: np.ndarray) -> tuple[float, float, int]:
     expected = (row_sums @ column_sums) / total
     mask = expected > 0
     statistic = float(((table[mask] - expected[mask]) ** 2 / expected[mask]).sum())
-    dof = (table.shape[0] - 1) * (table.shape[1] - 1)
+    dof = max(0, (table.shape[0] - 1) * (table.shape[1] - 1))
     return statistic, chi2_sf(statistic, dof), dof
 
 
 def cramers_v(table: np.ndarray) -> tuple[float, float, int]:
     """Bias-corrected Cramér's V together with the chi-square p-value."""
-    table = np.asarray(table, dtype=float)
+    table = _nonempty_table(np.asarray(table, dtype=float))
     statistic, p_value, dof = chi2_contingency(table)
     total = float(table.sum())
     rows, columns = table.shape

@@ -89,6 +89,13 @@ def histogram(
         )
 
     count = len(values)
+    edge_labels = len(labels) == count + 1
+
+    def tooltip_label(index: int) -> str:
+        if edge_labels and index + 1 < len(labels):
+            return f"{labels[index]} to {labels[index + 1]}"
+        return labels[index] if index < len(labels) else ""
+
     slot = plot_width / count
     bar_width = slot * (0.38 if comparison else 0.72)
     baseline = top + plot_height
@@ -100,8 +107,7 @@ def histogram(
             parts.append(
                 f'<rect x="{x:.2f}" y="{y_of(value):.2f}" width="{bar_width:.2f}" '
                 f'height="{bar_height:.2f}" fill="{color}" rx="2">'
-                f"<title>{_escape(labels[index] if index < len(labels) else '')}: "
-                f"{format_value(value)}</title></rect>"
+                f"<title>{_escape(tooltip_label(index))}: {format_value(value)}</title></rect>"
             )
         else:
             reference_x = center - bar_width
@@ -115,18 +121,32 @@ def histogram(
                     f'<rect x="{series_x:.2f}" y="{y_of(series_value):.2f}" '
                     f'width="{bar_width:.2f}" height="{bar_height:.2f}" '
                     f'fill="{series_color}" opacity="0.88" rx="2">'
-                    f"<title>{_escape(labels[index] if index < len(labels) else '')}: "
+                    f"<title>{_escape(tooltip_label(index))}: "
                     f"{format_value(series_value)}</title></rect>"
                 )
 
-    tick_positions = _label_positions(count)
-    for index in tick_positions:
-        x = left + slot * index + slot / 2
-        label = labels[index] if index < len(labels) else ""
-        parts.append(
-            f'<text x="{x:.2f}" y="{height - 12}" text-anchor="middle" '
-            f'font-family="{FONT}" font-size="10" fill="{MUTED}">{_escape(label)}</text>'
-        )
+    if edge_labels:
+        for edge_index in _label_positions(count + 1):
+            x = left + slot * edge_index
+            label = labels[edge_index] if edge_index < len(labels) else ""
+            if edge_index == 0:
+                anchor = "start"
+            elif edge_index == count:
+                anchor = "end"
+            else:
+                anchor = "middle"
+            parts.append(
+                f'<text x="{x:.2f}" y="{height - 12}" text-anchor="{anchor}" '
+                f'font-family="{FONT}" font-size="10" fill="{MUTED}">{_escape(label)}</text>'
+            )
+    else:
+        for index in _label_positions(count):
+            x = left + slot * index + slot / 2
+            label = labels[index] if index < len(labels) else ""
+            parts.append(
+                f'<text x="{x:.2f}" y="{height - 12}" text-anchor="middle" '
+                f'font-family="{FONT}" font-size="10" fill="{MUTED}">{_escape(label)}</text>'
+            )
 
     parts.append(
         f'<line x1="{left}" y1="{baseline}" x2="{width - right}" y2="{baseline}" '
@@ -288,13 +308,9 @@ def split_bar(true_ratio: float, *, width: int = 420, height: int = 22) -> str:
 
 
 def _label_positions(count: int) -> list[int]:
-    if count <= 6:
+    if count <= 7:
         return list(range(count))
-    step = max(1, count // 6)
-    positions = list(range(0, count, step))
-    if positions[-1] != count - 1:
-        positions.append(count - 1)
-    return positions[:7]
+    return sorted({(index * (count - 1) + 3) // 6 for index in range(7)})
 
 
 def _correlation_colors(value: float | None) -> tuple[str, str]:

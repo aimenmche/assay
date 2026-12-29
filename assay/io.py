@@ -1,8 +1,8 @@
 """Dataset loading helpers.
 
 The loader is deliberately small: it reads CSV, TSV and Parquet into a pandas
-DataFrame and nothing else. No type coercion happens here beyond what pandas
-does by default, because assay profiles the data it is actually given.
+DataFrame and nothing else. Type coercion is limited to optional date-column
+parsing (on by default) that mirrors what users expect from ``parse_dates``.
 """
 
 from __future__ import annotations
@@ -10,6 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+
+from .types import ColumnKind, infer_kind
+from .utils import parse_datetimes
 
 SUPPORTED_SUFFIXES = {
     ".csv": "csv",
@@ -52,7 +55,8 @@ def load_frame(
         Text encoding for delimited files. Falls back to latin-1 when the
         requested encoding fails.
     parse_dates:
-        Ask pandas to detect date columns while reading delimited files.
+        Parse columns that consistently look like dates into datetimes while
+        loading delimited files (default True). Pass False to keep raw strings.
     low_memory:
         Passed through to :func:`pandas.read_csv`.
     """
@@ -78,23 +82,41 @@ def load_frame(
         separator = "\t" if file_format == "tsv" else ","
 
     try:
-        return _read_text(path, separator, encoding, parse_dates, low_memory)
+        frame = _read_text(path, separator, encoding, low_memory)
     except UnicodeDecodeError:
-        return _read_text(path, separator, "latin-1", parse_dates, low_memory)
+        frame = _read_text(path, separator, "latin-1", low_memory)
+    if parse_dates:
+        _parse_date_columns(frame)
+    return frame
 
 
 def _read_text(
     path: Path,
     separator: str,
     encoding: str,
-    parse_dates: bool,
     low_memory: bool,
 ) -> pd.DataFrame:
+    # ``pd.read_csv(parse_dates=True)`` only parses the index, not columns, so
+    # columns are read raw here and parsed explicitly by ``_parse_date_columns``.
     return pd.read_csv(
         path,
         sep=separator,
         encoding=encoding,
-        parse_dates=bool(parse_dates),
+        parse_dates=False,
         low_memory=low_memory,
         keep_default_na=True,
     )
+
+
+def _parse_date_columns(frame: pd.DataFrame) -> None:
+    for position in range(frame.shape[1]):
+        series = frame.iloc[:, position]
+        if infer_kind(series) is not ColumnKind.DATETIME:
+            continue
+        try:
+            parsed = parse_datetimes(series)
+        except (TypeError, ValueError):
+            continue
+        non_null = int(series.notna().sum())
+        if non_null and len(parsed) / non_null >= 0.95:
+            frame[frame.columns[position]] = parsed.reindex(frame.index)
